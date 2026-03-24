@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>T's Electronics TPS Simulator</title>
+  <style>
+    body { font-family: Arial; background: #eef2f5; padding: 20px; }
+    .container { max-width: 650px; background: white; padding: 20px; border-radius: 10px; margin:auto; box-shadow:0 0 12px rgba(0,0,0,0.1);}
+    h2{text-align:center;}
+    label{font-weight:bold;}
+    input, select, button{width:100%; padding:8px; margin:6px 0 12px; border-radius:5px; border:1px solid #ccc;}
+    button{background:#007bff;color:white;border:none; cursor:pointer;}
+    button:hover{background:#0056b3;}
+    .total-box{text-align:center;font-size:18px;font-weight:bold;margin:12px 0;}
+    .receipt{background:#f9f9f9;padding:10px;border-radius:5px;margin-top:12px;font-size:14px;}
+  </style>
+</head>
+<body>
+<div class="container">
+<h2>T's Electronics TPS Simulator</h2>
+
+<label>Select Product</label>
+<select id="item" onchange="updateItemDetails()">
+  <option value="">-- Select Product --</option>
+  <option value="E001" data-name="USB Flash Drive 32GB" data-price="2500" data-brand="Kingston" data-colour="Black" data-model="KFD32GB-BK">USB Flash Drive 32GB</option>
+  <option value="E002" data-name="Wireless Mouse" data-price="4500" data-brand="Logitech" data-colour="Grey" data-model="L-WM220">Wireless Mouse</option>
+  <option value="E003" data-name="Bluetooth Speaker" data-price="12000" data-brand="JBL" data-colour="Blue" data-model="JBL-BTS100">Bluetooth Speaker</option>
+  <option value="E004" data-name="Laptop Charger" data-price="8500" data-brand="Dell" data-colour="Black" data-model="D-CH65W">Laptop Charger</option>
+  <option value="E005" data-name="Headphones" data-price="6000" data-brand="Sony" data-colour="White" data-model="S-HP500">Headphones</option>
+  <option value="E006" data-name="External Hard Drive 1TB" data-price="15000" data-brand="Seagate" data-colour="Black" data-model="SG-1TBEX">External Hard Drive 1TB</option>
+  <option value="E007" data-name="HDMI Cable 2m" data-price="1200" data-brand="UGREEN" data-colour="Black" data-model="UGH-2M">HDMI Cable 2m</option>
+  <option value="E008" data-name="Smartphone Charger Cable" data-price="900" data-brand="Anker" data-colour="White" data-model="AN-CBL1.5M">Smartphone Charger Cable</option>
+  <option value="E009" data-name="Power Bank 10000mAh" data-price="7000" data-brand="Xiaomi" data-colour="Black" data-model="XM-PB10000">Power Bank 10000mAh</option>
+  <option value="E010" data-name="Wireless Keyboard" data-price="7500" data-brand="Logitech" data-colour="Black" data-model="L-WK220">Wireless Keyboard</option>
+</select>
+
+<label>Quantity</label>
+<input type="number" id="quantity" min="1" value="1">
+
+<div class="total-box">
+Total: GYD $<span id="total">0</span>
+</div>
+
+<label>Staff Name</label>
+<select id="staffName">
+  <option value="">-- Select Staff --</option>
+  <option>T.Mohamed</option>
+  <option>T.Green</option>
+  <option>Deandra</option>
+</select>
+
+<label>Payment Method</label>
+<select id="paymentMethod">
+  <option value="">-- Select Method --</option>
+  <option>Cash</option>
+  <option>Card</option>
+  <option>Mobile Money</option>
+</select>
+
+<button onclick="submitTransaction()">Submit Transaction</button>
+<button onclick="simulateTransactionsWeek(1000)">Simulate 1000 Transactions Over 1 Week</button>
+
+<div class="receipt" id="receipt" style="display:none;"></div>
+
+<script>
+function updateItemDetails() {
+  const item = document.getElementById("item");
+  const selected = item.options[item.selectedIndex];
+  document.getElementById("price").value = selected.getAttribute("data-price") || "";
+  calculateTotal();
+}
+
+function calculateTotal() {
+  const price = parseFloat(document.getElementById("price").value || 0);
+  const quantity = parseInt(document.getElementById("quantity").value || 0);
+  document.getElementById("total").innerText = price * quantity;
+}
+
+function generateSerial() {
+  return "SN" + Math.floor(100000 + Math.random()*900000);
+}
+
+async function submitTransaction(dataOverride=null) {
+  const item = dataOverride ? dataOverride.item : document.getElementById("item");
+  const selected = item.options[item.selectedIndex];
+  const quantity = dataOverride ? dataOverride.quantity : parseInt(document.getElementById("quantity").value || 1);
+  const staffName = dataOverride ? dataOverride.staff : document.getElementById("staffName").value;
+  const paymentMethod = dataOverride ? dataOverride.payment : document.getElementById("paymentMethod").value;
+  const dateTime = dataOverride ? dataOverride.dateTime : new Date();
+
+  if(!selected.value || !quantity || !staffName || !paymentMethod){
+    alert("Complete all fields!");
+    return;
+  }
+
+  const price = parseFloat(selected.getAttribute("data-price"));
+  const total = price * quantity;
+  const transactionID = "TX" + Date.now() + Math.floor(Math.random()*1000);
+  const serialNumber = generateSerial();
+  const itemDescription = `${selected.getAttribute("data-name")} | Brand: ${selected.getAttribute("data-brand")} | Colour: ${selected.getAttribute("data-colour")} | Model: ${selected.getAttribute("data-model")} | Serial: ${serialNumber}`;
+
+  const data = {
+    transactionID,
+    dateTime,
+    itemCode: selected.value,
+    itemName: itemDescription,
+    price,
+    quantity,
+    total,
+    staffName,
+    paymentMethod,
+    serialNumber
+  };
+
+  try{
+    await fetch("https://script.google.com/macros/s/AKfycbw_Caf-kjp5Ok_0_V_s2wLjJ2gud2-iBhwWfY8qWPOacl6RNZg_m71YfsOMMK89gHVe8w/exec",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(data)
+    });
+
+    document.getElementById("receipt").style.display="block";
+    document.getElementById("receipt").innerHTML = `
+      <strong>Transaction Receipt</strong><br>
+      ID: ${transactionID}<br>
+      Date: ${new Date(dateTime).toLocaleString()}<br>
+      Item: ${itemDescription}<br>
+      Qty: ${quantity}<br>
+      Total: GYD $${total}<br>
+      Staff: ${staffName}<br>
+      Payment: ${paymentMethod}<br>
+      Serial: ${serialNumber}
+    `;
+  } catch(err){
+    console.error(err);
+    alert("Error saving transaction");
+  }
+}
+
+// Simulate N transactions across 1 week
+function simulateTransactionsWeek(n){
+  const items = document.getElementById("item").options;
+  const staff = ["T.Mohamed","T.Green","Deandra"];
+  const payments = ["Cash","Card","Mobile Money"];
+  const now = new Date();
+  const oneWeekAgo = new Date(now.getTime() - 7*24*60*60*1000);
+
+  for(let i=0;i<n;i++){
+    const itemIndex = Math.floor(Math.random()*(items.length-1))+1;
+    const quantity = Math.floor(Math.random()*5)+1;
+    const staffName = staff[Math.floor(Math.random()*staff.length)];
+    const payment = payments[Math.floor(Math.random()*payments.length)];
+    const randomTime = new Date(oneWeekAgo.getTime() + Math.random()*(now.getTime()-oneWeekAgo.getTime()));
+
+    submitTransaction({item:items[itemIndex], quantity, staff:staffName, payment, dateTime: randomTime});
+  }
+  alert(`${n} transactions simulated over 1 week!`);
+}
+</script>
+</div>
+</body>
+</html>
